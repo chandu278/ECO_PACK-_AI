@@ -163,7 +163,7 @@ def product_input():
     if not is_valid:
         return jsonify({'error': error_msg}), 400
     
-    product_id = data['product_id']
+    product_id = str(data['product_id'])
     category = data.get('category', 'general')
     weight = float(data.get('weight', 0))
     strength = float(data.get('strength', 50))
@@ -212,76 +212,10 @@ def recommend_material():
     if not data.get('product_id'):
         return jsonify({'error': 'product_id required'}), 400
     
-    product_id = data['product_id']
-
-    fallback_recommendations = [
-        {
-            'material': 'bamboo',
-            'eco_score': 93,
-            'co2_impact': 0.20,
-            'cost_efficiency': 0.85,
-            'recyclability': 85,
-            'biodegradability': 0.98,
-            'cost_per_unit': 0.30,
-            'strength': 78,
-            'suitability': 0.86
-        },
-        {
-            'material': 'paper',
-            'eco_score': 90,
-            'co2_impact': 0.30,
-            'cost_efficiency': 0.72,
-            'recyclability': 90,
-            'biodegradability': 0.95,
-            'cost_per_unit': 0.22,
-            'strength': 50,
-            'suitability': 0.78
-        },
-        {
-            'material': 'jute',
-            'eco_score': 92,
-            'co2_impact': 0.25,
-            'cost_efficiency': 0.68,
-            'recyclability': 88,
-            'biodegradability': 0.99,
-            'cost_per_unit': 0.40,
-            'strength': 80,
-            'suitability': 0.84
-        },
-        {
-            'material': 'glass',
-            'eco_score': 80,
-            'co2_impact': 0.50,
-            'cost_efficiency': 0.45,
-            'recyclability': 90,
-            'biodegradability': 0.0,
-            'cost_per_unit': 1.10,
-            'strength': 85,
-            'suitability': 0.60
-        },
-        {
-            'material': 'metal',
-            'eco_score': 78,
-            'co2_impact': 0.60,
-            'cost_efficiency': 0.40,
-            'recyclability': 95,
-            'biodegradability': 0.0,
-            'cost_per_unit': 1.40,
-            'strength': 90,
-            'suitability': 0.58
-        },
-        {
-            'material': 'plastic',
-            'eco_score': 45,
-            'co2_impact': 0.70,
-            'cost_efficiency': 0.55,
-            'recyclability': 40,
-            'biodegradability': 0.10,
-            'cost_per_unit': 0.35,
-            'strength': 60,
-            'suitability': 0.42
-        }
-    ]
+    product_id = str(data['product_id'])
+    constraints = data.get('constraints', {})
+    objectives = data.get('objectives', {})
+    logistics_context = data.get('logistics_context', {})
     
     # Get product from DB
     conn = get_db()
@@ -300,21 +234,58 @@ def recommend_material():
         # Convert product to dict
         product_data = dict(product)
         
-        # Get ML-powered recommendations
-        if recommendation_engine:
-            recommendations = recommendation_engine.get_recommendations(product_data, top_n=6)
-            if not recommendations:
-                recommendations = fallback_recommendations
-        else:
-            # Fallback to simple heuristic
-            recommendations = fallback_recommendations
+        if recommendation_engine is None:
+            return jsonify({'error': 'Decision engine unavailable'}), 503
+
+        recommendations = recommendation_engine.get_recommendations(
+            product_data,
+            top_n=6,
+            constraints=constraints,
+            objectives=objectives,
+            logistics_context=logistics_context,
+        )
+        decision_report = getattr(recommendation_engine, 'last_report', None)
+
+        decision_context = None
+        if decision_report is not None:
+            decision_context = {
+                'feasible_count': decision_report.feasible_count,
+                'filtered_out_count': decision_report.filtered_out_count,
+                'objective_weights': decision_report.objective_weights,
+                'alternatives': decision_report.alternatives,
+                'constraint_summary': decision_report.constraint_summary,
+                'ood_warning': decision_report.ood_warning,
+            }
         
         return jsonify({
             'status': 'success',
             'product_id': product_id,
             'recommendations': recommendations,
+            'decision_context': decision_context,
             'timestamp': datetime.utcnow().isoformat()
         }), 200
+
+    except Exception as exc:
+        if 'No feasible materials' in str(exc):
+            return jsonify({
+                'status': 'success',
+                'product_id': product_id,
+                'recommendations': [],
+                'decision_context': {
+                    'feasible_count': 0,
+                    'filtered_out_count': None,
+                    'objective_weights': None,
+                    'alternatives': [],
+                    'constraint_summary': {
+                        'reason': str(exc),
+                        'input_constraints': constraints,
+                    },
+                    'ood_warning': None,
+                },
+                'message': str(exc),
+                'timestamp': datetime.utcnow().isoformat()
+            }), 200
+        raise
     
     finally:
         cursor.close()
@@ -349,37 +320,19 @@ def environmental_score():
         
         product_data = dict(product)
         
-        # Get ML-powered analysis
-        if recommendation_engine:
-            analysis = recommendation_engine.get_detailed_analysis(product_data, material)
-            if not analysis:
-                return jsonify({'error': f'Material {material} not found'}), 404
-            
-            overall = analysis['eco_score']
-            rating = analysis['rating']
-            co2 = analysis['co2_impact']
-            bio = analysis['biodegradability']
-            recycle = analysis['recyclability']
-            cost_eff = analysis['cost_efficiency']
-            
-        else:
-            # Fallback heuristic
-            eco_data = {
-                'bamboo': {'co2': 0.2, 'bio': 0.98, 'recycle': 85},
-                'paper': {'co2': 0.3, 'bio': 0.95, 'recycle': 90},
-                'jute': {'co2': 0.25, 'bio': 0.99, 'recycle': 88},
-                'glass': {'co2': 0.5, 'bio': 0.0, 'recycle': 90},
-                'metal': {'co2': 0.6, 'bio': 0.0, 'recycle': 95},
-                'plastic': {'co2': 0.7, 'bio': 0.1, 'recycle': 40}
-            }
-            
-            mat_eco = eco_data.get(material, eco_data['paper'])
-            overall = (1 - mat_eco['co2']) * 40 + mat_eco['bio'] * 30 + mat_eco['recycle'] * 0.3
-            rating = 'Excellent ✓' if overall >= 75 else 'Good ✓' if overall >= 60 else 'Fair ⚠'
-            co2 = mat_eco['co2']
-            bio = mat_eco['bio']
-            recycle = mat_eco['recycle']
-            cost_eff = 0.5
+        if recommendation_engine is None:
+            return jsonify({'error': 'Decision engine unavailable'}), 503
+
+        analysis = recommendation_engine.get_detailed_analysis(product_data, material)
+        if not analysis:
+            return jsonify({'error': f'Material {material} not found'}), 404
+
+        overall = analysis['eco_score']
+        rating = analysis['rating']
+        co2 = analysis['co2_impact']
+        bio = analysis['biodegradability']
+        recycle = analysis['recyclability']
+        cost_eff = analysis['cost_efficiency']
         
         # Store recommendation
         cursor.execute("""

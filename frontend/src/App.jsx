@@ -1,102 +1,59 @@
 import React, { useState, useEffect } from 'react'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
 import './index.css'
-import Navbar from './components/Navbar'
-import Dashboard from './pages/Dashboard'
-import ProductForm from './pages/ProductForm'
-import Recommendations from './pages/Recommendations'
-import History from './pages/History'
-import { api } from './services/api'
+
+// Layouts
+import MainLayout from './layouts/MainLayout'
+
+// Pages
+import DashboardPage from './pages/Dashboard'
+import OptimizationPage from './pages/Optimization'
+import RecommendationsPage from './pages/Recommendations'
+import ScenarioSimulationPage from './pages/ScenarioSimulation'
+import AnalyticsPage from './pages/Analytics'
+import SustainabilityReportPage from './pages/SustainabilityReport'
+import SettingsPage from './pages/Settings'
+import LoginPage from './pages/Login'
+
+// Store
+import { useAuthStore } from './store/authStore'
 
 function App() {
-  const [currentPage, setCurrentPage] = useState('dashboard')
-  const [products, setProducts] = useState([])
-  const [selectedProduct, setSelectedProduct] = useState(null)
+  const { token, checkAuth } = useAuthStore()
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    // Fetch products from database via API
-    const fetchProducts = async () => {
-      try {
-        // Try to fetch from database
-        const response = await api.getAllHistory()
-        console.log('API Response:', response)
-        if (response && response.status === 'success' && Array.isArray(response.history)) {
-          const transformedProducts = response.history.map(item => ({
-            id: item.id,
-            productName: item.product_id || item.productName || 'Unnamed Product',
-            category: item.category || 'other',
-            weight: item.weight || 0,
-            strength: item.strength || 50,
-            biodegradability: item.biodegradability ? item.biodegradability * 100 : 50,
-            recyclability: item.recyclability || 50,
-            createdAt: item.created_at || item.createdAt || new Date().toISOString(),
-            backendId: item.product_id
-          }))
-          setProducts(transformedProducts)
-          localStorage.setItem('products', JSON.stringify(transformedProducts))
-        } else {
-          // Fallback to localStorage
-          const saved = localStorage.getItem('products')
-          if (saved) {
-            const parsed = JSON.parse(saved)
-            console.log('Loaded from localStorage:', parsed)
-            setProducts(parsed)
-          } else {
-            console.log('No products found in localStorage')
-            setProducts([])
-          }
-        }
-      } catch (error) {
-        console.log('Database fetch failed, using localStorage:', error.message)
-        // Fallback to localStorage if API fails
-        const saved = localStorage.getItem('products')
-        if (saved) {
-          const parsed = JSON.parse(saved)
-          console.log('Loaded from localStorage:', parsed)
-          setProducts(parsed)
-        } else {
-          console.log('No products found in localStorage')
-          setProducts([])
-        }
-      }
-    }
-    
-    fetchProducts()
-  }, [])
+    checkAuth()
+    setIsLoading(false)
+  }, [checkAuth])
 
-  useEffect(() => {
-    // Save products to localStorage
-    localStorage.setItem('products', JSON.stringify(products))
-  }, [products])
-
-  const handleAddProduct = (product) => {
-    const newProduct = {
-      id: Date.now(),
-      ...product,
-      createdAt: new Date().toISOString()
-    }
-    setProducts([newProduct, ...products])
-    setSelectedProduct(newProduct)
-    setCurrentPage('recommendations')
-  }
-
-  const handlePageChange = (page) => {
-    setCurrentPage(page)
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-screen"><p>Loading...</p></div>
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      <Navbar currentPage={currentPage} onPageChange={handlePageChange} />
-      
-      <main className="pt-20">
-        {currentPage === 'dashboard' && <Dashboard onNavigate={handlePageChange} productCount={products.length} />}
-        {currentPage === 'product' && <ProductForm onSubmit={handleAddProduct} />}
-        {currentPage === 'recommendations' && <Recommendations product={selectedProduct} products={products} />}
-        {currentPage === 'history' && <History products={products} onSelectProduct={(p) => {
-          setSelectedProduct(p)
-          setCurrentPage('recommendations')
-        }} />}
-      </main>
-    </div>
+    <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Toaster />
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        
+        {token ? (
+          <Route element={<MainLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/optimize" element={<OptimizationPage />} />
+            <Route path="/recommendations" element={<RecommendationsPage />} />
+            <Route path="/scenarios" element={<ScenarioSimulationPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/sustainability" element={<SustainabilityReportPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/" element={<Navigate to="/dashboard" />} />
+          </Route>
+        ) : (
+          <Route path="*" element={<Navigate to="/login" />} />
+        )}
+      </Routes>
+    </Router>
   )
 }
 

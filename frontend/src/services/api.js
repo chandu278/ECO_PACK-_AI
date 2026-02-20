@@ -1,8 +1,8 @@
 import axios from 'axios'
 
-// Use environment variable if available, otherwise use deployed backend
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://eco-pack-ai.onrender.com/api'
-const API_KEY = import.meta.env.VITE_API_KEY || 'eco-pack-ai-2026-secure-key'
+// Use environment variable if available, otherwise use local backend
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api'
+const API_KEY = import.meta.env.VITE_API_KEY || 'your-secret-key-change-this'
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -29,12 +29,17 @@ export const api = {
   async inputProduct(productData) {
     try {
       const response = await apiClient.post('/product/input', {
-        product_id: `PROD-${Date.now()}`,
+        product_id: productData.product_id || `PROD-${Date.now()}`,
         category: productData.category,
         weight: productData.weight,
         strength: productData.strength,
         biodegradability: productData.biodegradability,
-        recyclability: productData.recyclability
+        recyclability: productData.recyclability,
+        fragility_index: productData.fragility_index,
+        volume_cm3: productData.volume_cm3,
+        temperature_sensitivity: productData.temperature_sensitivity,
+        moisture_sensitivity: productData.moisture_sensitivity,
+        required_protection_level: productData.required_protection_level,
       })
       return response.data
     } catch (error) {
@@ -44,10 +49,13 @@ export const api = {
   },
 
   // Recommendation endpoints
-  async getMaterialRecommendations(productId) {
+  async getMaterialRecommendations(productId, options = {}) {
     try {
       const response = await apiClient.post('/recommend/material', {
-        product_id: productId
+        product_id: productId,
+        constraints: options.constraints || {},
+        objectives: options.objectives || {},
+        logistics_context: options.logistics_context || {},
       })
       return response.data
     } catch (error) {

@@ -1,89 +1,204 @@
-import React from 'react'
-import Card from '../components/Card'
-import StatCard from '../components/StatCard'
+import React, { useState, useEffect } from 'react'
+import { ArrowUpRight, TrendingDown, Package, Leaf, DollarSign, Target } from 'lucide-react'
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 
-export default function Dashboard({ onNavigate, productCount }) {
-  const materials = [
-    { name: 'Bamboo', eco: '95%', icon: '🌿' },
-    { name: 'Paper', eco: '88%', icon: '📄' },
-    { name: 'Jute', eco: '92%', icon: '🧵' },
-    { name: 'Glass', eco: '90%', icon: '🔷' },
+const Dashboard = () => {
+  const [metrics, setMetrics] = useState({
+    totalOptimizations: 247,
+    totalCostSavings: 45230,
+    totalCO2Reduction: 892,
+    avgCarbonPerUnit: 0.85,
+    materialsUsed: 36,
+    adoptionRate: 78,
+  })
+
+  const trendData = [
+    { month: 'Jan', cost: 4000, co2: 2400 },
+    { month: 'Feb', cost: 3800, co2: 2210 },
+    { month: 'Mar', cost: 3600, co2: 2000 },
+    { month: 'Apr', cost: 3400, co2: 1890 },
+    { month: 'May', cost: 3200, co2: 1700 },
+    { month: 'Jun', cost: 3000, co2: 1600 },
+  ]
+
+  const topMaterials = [
+    { name: 'Recycled Cardboard', value: 35, fill: '#10b981' },
+    { name: 'Bioplastic Padding', value: 25, fill: '#06b6d4' },
+    { name: 'Kraft Box', value: 20, fill: '#f59e0b' },
+    { name: 'Eco Foam', value: 15, fill: '#8b5cf6' },
+    { name: 'Others', value: 5, fill: '#6b7280' },
   ]
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      {/* Hero Section */}
-      <div className="mb-12 animate-fade-in">
-        <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl p-12 text-white shadow-lg">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">Welcome to ECO PACK AI</h2>
-          <p className="text-lg text-green-50 mb-8 max-w-2xl">
-            Make sustainable packaging decisions with AI-powered recommendations. Reduce CO₂ emissions, cut costs, and help the planet.
-          </p>
-          <button
-            onClick={() => onNavigate('product')}
-            className="bg-white text-green-600 px-8 py-3 rounded-lg font-bold hover:bg-green-50 transition-colors shadow-lg"
-          >
-            Get Started →
-          </button>
-        </div>
+    <div className="p-8">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+        <p className="text-gray-600 mt-2">Real-time insights into your packaging optimization</p>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12 animate-slide-in">
-        <StatCard icon="📦" title="Products Analyzed" value={productCount} />
-        <StatCard icon="🌱" title="Avg CO₂ Reduction" value="42" unit="%" />
-        <StatCard icon="💰" title="Cost Savings" value="$2.3K" change={15} />
-        <StatCard icon="♻️" title="Recyclability Rate" value="87" unit="%" />
-      </div>
-
-      {/* Features */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-        <Card className="p-8 hover:shadow-lg transition-shadow">
-          <div className="text-4xl mb-4">🤖</div>
-          <h3 className="text-xl font-bold text-slate-900 mb-2">AI Recommendations</h3>
-          <p className="text-slate-600">Get intelligent material recommendations based on your product requirements and environmental impact.</p>
-        </Card>
-
-        <Card className="p-8 hover:shadow-lg transition-shadow">
-          <div className="text-4xl mb-4">📊</div>
-          <h3 className="text-xl font-bold text-slate-900 mb-2">Impact Analysis</h3>
-          <p className="text-slate-600">Detailed CO₂, cost, and recyclability scoring to help you make informed decisions.</p>
-        </Card>
-
-        <Card className="p-8 hover:shadow-lg transition-shadow">
-          <div className="text-4xl mb-4">📈</div>
-          <h3 className="text-xl font-bold text-slate-900 mb-2">Track History</h3>
-          <p className="text-slate-600">Keep records of all your analyses and recommendations for continuous improvement.</p>
-        </Card>
-      </div>
-
-      {/* Top Materials */}
-      <Card className="p-8">
-        <h3 className="text-2xl font-bold text-slate-900 mb-6">Eco-Friendly Materials</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {materials.map(material => (
-            <div key={material.name} className="p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl text-center hover:shadow-md transition-shadow">
-              <div className="text-3xl mb-2">{material.icon}</div>
-              <h4 className="font-semibold text-slate-900">{material.name}</h4>
-              <p className="text-sm text-green-600 font-bold mt-2">{material.eco} Eco Score</p>
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        {/* Total Optimizations */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-600 text-sm font-medium">Total Optimizations</p>
+              <p className="text-3xl font-bold text-gray-900 mt-2">{metrics.totalOptimizations}</p>
+              <p className="text-green-600 text-sm mt-3 flex items-center gap-1">
+                <ArrowUpRight className="w-4 h-4" />
+                +12% this month
+              </p>
             </div>
-          ))}
+            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+              <Target className="w-6 h-6 text-blue-600" />
+            </div>
+          </div>
         </div>
-      </Card>
 
-      {/* CTA Section */}
-      <div className="mt-12 text-center">
-        <h3 className="text-2xl font-bold text-slate-900 mb-4">Ready to make a difference?</h3>
-        <p className="text-slate-600 mb-8 max-w-2xl mx-auto">
-          Start analyzing your products today and discover how sustainable packaging can benefit both your business and the environment.
-        </p>
-        <button
-          onClick={() => onNavigate('product')}
-          className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-8 py-3 rounded-lg font-bold hover:shadow-lg transition-shadow"
-        >
-          Analyze New Product →
-        </button>
+        {/* Cost Savings */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-600 text-sm font-medium">Total Cost Savings</p>
+              <p className="text-3xl font-bold text-gray-900 mt-2">${metrics.totalCostSavings.toLocaleString()}</p>
+              <p className="text-red-600 text-sm mt-3 flex items-center gap-1">
+                <TrendingDown className="w-4 h-4" />
+                -8% from baseline
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+              <DollarSign className="w-6 h-6 text-green-600" />
+            </div>
+          </div>
+        </div>
+
+        {/* CO2 Reduction */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-600 text-sm font-medium">Total CO₂ Reduction</p>
+              <p className="text-3xl font-bold text-gray-900 mt-2">{metrics.totalCO2Reduction} kg</p>
+              <p className="text-green-600 text-sm mt-3 flex items-center gap-1">
+                <ArrowUpRight className="w-4 h-4" />
+                +15% vs last quarter
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
+              <Leaf className="w-6 h-6 text-emerald-600" />
+            </div>
+          </div>
+        </div>
+
+        {/* Adoption Rate */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-600 text-sm font-medium">Adoption Rate</p>
+              <p className="text-3xl font-bold text-gray-900 mt-2">{metrics.adoptionRate}%</p>
+              <p className="text-orange-600 text-sm mt-3">Recommendations implemented</p>
+            </div>
+            <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+              <ArrowUpRight className="w-6 h-6 text-orange-600" />
+            </div>
+          </div>
+        </div>
+
+        {/* Materials Used */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-600 text-sm font-medium">Materials Used</p>
+              <p className="text-3xl font-bold text-gray-900 mt-2">{metrics.materialsUsed}</p>
+              <p className="text-blue-600 text-sm mt-3 flex items-center gap-1">
+                <Package className="w-4 h-4" />
+                In active use
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+              <Package className="w-6 h-6 text-blue-600" />
+            </div>
+          </div>
+        </div>
+
+        {/* Avg Carbon Per Unit */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-gray-600 text-sm font-medium">Avg Carbon/Unit</p>
+              <p className="text-3xl font-bold text-gray-900 mt-2">{metrics.avgCarbonPerUnit} kg</p>
+              <p className="text-green-600 text-sm mt-3">-12% month over month</p>
+            </div>
+            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+              <Leaf className="w-6 h-6 text-purple-600" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Trend Chart */}
+        <div className="lg:col-span-2 bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-bold text-gray-900 mb-4">Cost & Carbon Trends</h2>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={trendData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+              <XAxis dataKey="month" stroke="#6b7280" />
+              <YAxis stroke="#6b7280" />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="cost" stroke="#10b981" strokeWidth={2} name="Cost ($)" />
+              <Line type="monotone" dataKey="co2" stroke="#f59e0b" strokeWidth={2} name="CO₂ (kg)" />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Material Distribution */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <h2 className="text-lg font-bold text-gray-900 mb-4">Material Distribution</h2>
+          <ResponsiveContainer width="100%" height={300}>
+            <PieChart>
+              <Pie data={topMaterials} cx="50%" cy="50%" labelLine={false} outerRadius={80} fill="#8884d8" dataKey="value">
+                {topMaterials.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.fill} />
+                ))}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Recent Optimizations */}
+      <div className="mt-8 bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <h2 className="text-lg font-bold text-gray-900 mb-4">Recent Optimizations</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="border-b border-gray-200">
+              <tr>
+                <th className="px-6 py-3 text-left text-gray-600 font-medium">Product</th>
+                <th className="px-6 py-3 text-left text-gray-600 font-medium">Recommended Material</th>
+                <th className="px-6 py-3 text-left text-gray-600 font-medium">Score</th>
+                <th className="px-6 py-3 text-left text-gray-600 font-medium">Savings</th>
+                <th className="px-6 py-3 text-left text-gray-600 font-medium">Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <tr key={i} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 text-gray-900 font-medium">Product #{i}</td>
+                  <td className="px-6 py-4 text-gray-700">Recycled Cardboard</td>
+                  <td className="px-6 py-4"><span className="px-2 py-1 bg-green-100 text-green-800 rounded text-xs font-medium">94/100</span></td>
+                  <td className="px-6 py-4 text-green-600 font-medium">-$2.50</td>
+                  <td className="px-6 py-4 text-gray-500">2 hours ago</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )
 }
+
+export default Dashboard

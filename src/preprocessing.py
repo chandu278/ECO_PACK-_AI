@@ -150,5 +150,29 @@ def validate_product_input(data):
                     return False, f"{field} must be between 0 and 100"
             except (ValueError, TypeError):
                 return False, f"Invalid {field} value"
+
+    # Optional enterprise fields
+    optional_0_100 = [
+        'fragility_index',
+        'temperature_sensitivity',
+        'moisture_sensitivity',
+        'required_protection_level',
+    ]
+    for field in optional_0_100:
+        if field in data and data[field] is not None:
+            try:
+                val = float(data[field])
+                if not 0 <= val <= 100:
+                    return False, f"{field} must be between 0 and 100"
+            except (ValueError, TypeError):
+                return False, f"Invalid {field} value"
+
+    if 'volume_cm3' in data and data['volume_cm3'] is not None:
+        try:
+            volume = float(data['volume_cm3'])
+            if volume < 0:
+                return False, 'volume_cm3 must be >= 0'
+        except (ValueError, TypeError):
+            return False, 'Invalid volume_cm3 value'
     
     return True, None

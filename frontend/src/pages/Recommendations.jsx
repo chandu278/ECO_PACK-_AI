@@ -1,336 +1,202 @@
-import React, { useState, useEffect } from 'react'
-import Card from '../components/Card'
-import ScoreRing from '../components/ScoreRing'
-import { api } from '../services/api'
+import React, { useMemo, useState } from 'react'
+import { TrendingUp, Check, AlertCircle, Info } from 'lucide-react'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
-export default function Recommendations({ product }) {
-  const [selectedMaterial, setSelectedMaterial] = useState(null)
-  const [materials, setMaterials] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+export default function RecommendationsPage() {
+  const [selectedRecommendation, setSelectedRecommendation] = useState(0)
 
-  // Fetch recommendations when product changes
-  useEffect(() => {
-    if (!product) return
-    const productId = product.backendId || product.product_id || product.productId || product.productName
-    if (productId) {
-      fetchRecommendations(productId)
-    } else {
-      setError('Using default recommendations')
-      setMaterials(getDefaultMaterials())
-    }
-  }, [product])
-
-  const fetchRecommendations = async (productId) => {
-    setLoading(true)
-    setError(null)
-    
+  const storedResult = useMemo(() => {
     try {
-      const response = await api.getMaterialRecommendations(productId)
-      
-      if (response.status === 'success' && response.recommendations) {
-        // Transform API data to frontend format
-        const transformedMaterials = response.recommendations.map(rec => ({
-          name: rec.material.charAt(0).toUpperCase() + rec.material.slice(1),
-          icon: getMaterialIcon(rec.material),
-          score: Math.round(rec.eco_score),
-          co2: rec.co2_impact,
-          cost: rec.cost_per_unit || rec.cost_efficiency,
-          recyclability: Math.round(rec.recyclability),
-          biodegradability: Math.round(rec.biodegradability * 100),
-          suitability: rec.suitability,
-          pros: generatePros(rec),
-          cons: generateCons(rec)
-        }))
-        
-        if (transformedMaterials.length > 0) {
-          setMaterials(transformedMaterials)
-        } else {
-          setError('No recommendations available, using defaults')
-          setMaterials(getDefaultMaterials())
-        }
-      } else {
-        setError('No recommendations available, using defaults')
-        setMaterials(getDefaultMaterials())
-      }
-    } catch (err) {
-      console.error('Error fetching recommendations:', err)
-      setError('Unable to fetch recommendations. Using default data.')
-      // Fallback to hardcoded data
-      setMaterials(getDefaultMaterials())
-    } finally {
-      setLoading(false)
+      return JSON.parse(localStorage.getItem('latest_optimization_result') || '{}')
+    } catch {
+      return {}
     }
-  }
+  }, [])
 
-  const getMaterialIcon = (material) => {
-    const icons = {
-      bamboo: '🌿',
-      paper: '📄',
-      jute: '🧵',
-      glass: '🔷',
-      metal: '⚙️',
-      plastic: '♻️',
-      bagasse: '🌾'
-    }
-    return icons[material.toLowerCase()] || '📦'
-  }
+  const recommendations = storedResult?.recommendationsResponse?.recommendations || []
 
-  const generatePros = (rec) => {
-    const pros = []
-    if (rec.biodegradability > 0.8) pros.push('Highly biodegradable')
-    if (rec.recyclability > 85) pros.push('Excellent recyclability')
-    if (rec.co2_impact < 0.15) pros.push('Low carbon footprint')
-    if (rec.cost_efficiency > 0.6 || rec.cost_per_unit < 0.3) pros.push('Cost-effective')
-    if (rec.strength > 70) pros.push('Strong and durable')
-    if (pros.length === 0) pros.push('Moderate performance')
-    return pros
-  }
-
-  const generateCons = (rec) => {
-    const cons = []
-    if (rec.biodegradability < 0.2) cons.push('Poor biodegradability')
-    if (rec.recyclability < 40) cons.push('Limited recycling options')
-    if (rec.co2_impact > 0.5) cons.push('High CO₂ emissions')
-    if (rec.cost_efficiency < 0.3 || rec.cost_per_unit > 0.6) cons.push('Higher cost')
-    if (rec.strength < 40) cons.push('Lower structural strength')
-    if (cons.length === 0) cons.push('Trade-offs with specific attributes')
-    return cons
-  }
-
-  const getDefaultMaterials = () => {
-    return [
-    {
-      name: 'Bamboo',
-      icon: '🌿',
-      score: 92,
-      co2: 0.2,
-      cost: 0.85,
-      recyclability: 85,
-      biodegradability: 98,
-      pros: ['Highly biodegradable', 'Low CO₂ footprint', 'Renewable resource'],
-      cons: ['Moderate cost', 'Limited durability']
-    },
-    {
-      name: 'Paper',
-      icon: '📄',
-      score: 88,
-      co2: 0.3,
-      cost: 0.72,
-      recyclability: 90,
-      biodegradability: 95,
-      pros: ['Easy to recycle', 'Biodegradable', 'Cost-effective'],
-      cons: ['Low strength', 'Water sensitive']
-    },
-    {
-      name: 'Jute',
-      icon: '🧵',
-      score: 90,
-      co2: 0.25,
-      cost: 0.68,
-      recyclability: 88,
-      biodegradability: 99,
-      pros: ['Natural fiber', 'Very strong', 'Excellent biodegradability'],
-      cons: ['Limited customization', 'Heavier than alternatives']
-    },
-    {
-      name: 'Glass',
-      icon: '🔷',
-      score: 80,
-      co2: 0.5,
-      cost: 1.2,
-      recyclability: 90,
-      biodegradability: 0,
-      pros: ['100% recyclable', 'Elegant appearance', 'Long-lasting'],
-      cons: ['High CO₂ in production', 'Fragile', 'Heavy']
-    },
-    {
-      name: 'Metal',
-      icon: '⚙️',
-      score: 82,
-      co2: 0.6,
-      cost: 1.5,
-      recyclability: 95,
-      biodegradability: 0,
-      pros: ['Highly recyclable', 'Durable', 'Premium feel'],
-      cons: ['High production emissions', 'Expensive']
-    },
-    {
-      name: 'Plastic',
-      icon: '♻️',
-      score: 45,
-      co2: 0.7,
-      cost: 0.35,
-      recyclability: 40,
-      biodegradability: 10,
-      pros: ['Low cost', 'Lightweight', 'Versatile'],
-      cons: ['Poor biodegradability', 'High carbon footprint', 'Pollution risk']
-    }
-  ]}
-
-  if (!product) {
+  if (!recommendations.length) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <Card className="p-12 text-center">
-          <p className="text-slate-600 text-lg">Select or create a product to see recommendations</p>
-        </Card>
+      <div className="p-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Recommendations</h1>
+        <p className="text-gray-600">No optimization result found. Run an optimization first.</p>
       </div>
     )
   }
 
-  if (loading) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <Card className="p-12 text-center">
-          <div className="text-6xl mb-4 animate-pulse">🔄</div>
-          <p className="text-slate-600 text-lg">Analyzing materials with AI...</p>
-        </Card>
-      </div>
-    )
+  const top3 = recommendations.slice(0, 3)
+  const metricLookup = {
+    cost: 'cost_efficiency',
+    carbon: 'co2_impact',
+    durability: 'durability',
+    recyclability: 'recyclability',
+    supplier: 'supplier_reliability',
   }
 
-  if (error && materials.length === 0) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <Card className="p-12 text-center">
-          <div className="text-6xl mb-4">⚠️</div>
-          <p className="text-slate-600 text-lg">{error}</p>
-          <button 
-            onClick={() => {
-              const productId = product?.backendId || product?.product_id || product?.productId || product?.productName
-              if (productId) fetchRecommendations(productId)
-            }}
-            className="mt-4 px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
-          >
-            Retry
-          </button>
-        </Card>
-      </div>
-    )
-  }
+  const comparisonData = Object.entries(metricLookup).map(([label, key]) => ({
+    metric: label.charAt(0).toUpperCase() + label.slice(1),
+    rec1: top3[0]?.explanation?.objective_breakdown?.[key] || 0,
+    rec2: top3[1]?.explanation?.objective_breakdown?.[key] || 0,
+    rec3: top3[2]?.explanation?.objective_breakdown?.[key] || 0,
+  }))
+
+  const selected = recommendations[selectedRecommendation]
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      {/* Product Summary */}
-      <Card className="p-8 mb-8 bg-gradient-to-r from-blue-50 to-cyan-50 border-blue-200">
-        <h3 className="text-lg font-bold text-slate-900 mb-4">Product Summary</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div>
-            <p className="text-sm text-slate-600">Product Name</p>
-            <p className="font-semibold text-slate-900">{product.productName}</p>
-          </div>
-          <div>
-            <p className="text-sm text-slate-600">Category</p>
-            <p className="font-semibold text-slate-900 capitalize">{product.category}</p>
-          </div>
-          <div>
-            <p className="text-sm text-slate-600">Weight</p>
-            <p className="font-semibold text-slate-900">{product.weight} kg</p>
-          </div>
-          <div>
-            <p className="text-sm text-slate-600">Date</p>
-            <p className="font-semibold text-slate-900">{new Date(product.createdAt).toLocaleDateString()}</p>
-          </div>
+    <div className="p-8">
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-2">
+          <TrendingUp className="w-6 h-6 text-green-600" />
+          <h1 className="text-3xl font-bold text-gray-900">Recommendations</h1>
         </div>
-      </Card>
-
-      {/* Materials Grid */}
-      <h2 className="text-3xl font-bold text-slate-900 mb-8">Recommended Materials</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-        {materials.map(material => (
-          <Card
-            key={material.name}
-            className={`p-6 cursor-pointer transition-all hover:shadow-xl transform hover:-translate-y-1 ${
-              selectedMaterial?.name === material.name
-                ? 'ring-2 ring-green-500 shadow-lg'
-                : ''
-            }`}
-            onClick={() => setSelectedMaterial(material)}
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <div className="text-4xl mb-2">{material.icon}</div>
-                <h3 className="text-xl font-bold text-slate-900">{material.name}</h3>
-              </div>
-              <div className="text-right">
-                <div className="text-3xl font-bold text-green-600">{material.score}</div>
-                <p className="text-xs text-slate-500">Eco Score</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 mb-4 text-center">
-              <div className="p-2 bg-slate-50 rounded">
-                <p className="text-xs text-slate-600">CO₂</p>
-                <p className="font-bold text-slate-900">{material.co2}</p>
-              </div>
-              <div className="p-2 bg-slate-50 rounded">
-                <p className="text-xs text-slate-600">Recycle</p>
-                <p className="font-bold text-slate-900">{material.recyclability}%</p>
-              </div>
-              <div className="p-2 bg-slate-50 rounded">
-                <p className="text-xs text-slate-600">Cost</p>
-                <p className="font-bold text-slate-900">${material.cost}</p>
-              </div>
-            </div>
-
-            <button className="w-full py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg font-semibold hover:shadow-md transition-shadow">
-              Learn More
-            </button>
-          </Card>
-        ))}
+        <p className="text-gray-600">Multi-objective optimization results for your product</p>
       </div>
 
-      {/* Detailed View */}
-      {selectedMaterial && (
-        <Card className="p-8 bg-gradient-to-br from-slate-50 to-slate-100 animate-slide-in">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Left Side */}
-            <div>
-              <div className="flex items-center gap-4 mb-8">
-                <div className="text-6xl">{selectedMaterial.icon}</div>
-                <div>
-                  <h3 className="text-3xl font-bold text-slate-900">{selectedMaterial.name}</h3>
-                  <p className="text-slate-600">Comprehensive Analysis</p>
-                </div>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div className="lg:col-span-1 space-y-3">
+          {recommendations.map((rec, idx) => (
+            <button
+              key={rec.material.id}
+              onClick={() => setSelectedRecommendation(idx)}
+              className={`w-full p-4 rounded-lg border-2 transition-all text-left ${
+                selectedRecommendation === idx
+                  ? 'border-green-500 bg-green-50'
+                  : 'border-gray-200 bg-white hover:border-green-300'
+              }`}
+            >
+              <div className="flex items-start justify-between mb-2">
+                <span
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold ${
+                    rec.rank === 1 ? 'bg-green-600' : rec.rank === 2 ? 'bg-cyan-600' : 'bg-amber-600'
+                  }`}
+                >
+                  {rec.rank}
+                </span>
+                <span className="text-lg font-bold text-gray-900">{Math.round(rec.eco_score)}</span>
               </div>
+              <h3 className="font-semibold text-gray-900 text-sm mb-1 capitalize">{rec.material}</h3>
+              <p className="text-xs text-gray-600">Material ID: {rec.material_id}</p>
+              <div className="mt-3 bg-gray-200 rounded-full h-2">
+                <div
+                  className="bg-green-500 h-2 rounded-full"
+                  style={{ width: `${Math.max(0, Math.min(100, rec.eco_score))}%` }}
+                />
+              </div>
+            </button>
+          ))}
+        </div>
 
-              <h4 className="text-lg font-bold text-slate-900 mb-4">Advantages</h4>
-              <ul className="space-y-2 mb-8">
-                {selectedMaterial.pros.map((pro, idx) => (
-                  <li key={idx} className="flex items-center gap-3">
-                    <span className="text-green-500 text-lg">✓</span>
-                    <span className="text-slate-700">{pro}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <h4 className="text-lg font-bold text-slate-900 mb-4">Considerations</h4>
-              <ul className="space-y-2">
-                {selectedMaterial.cons.map((con, idx) => (
-                  <li key={idx} className="flex items-center gap-3">
-                    <span className="text-amber-500 text-lg">⚠</span>
-                    <span className="text-slate-700">{con}</span>
-                  </li>
-                ))}
-              </ul>
+        <div className="lg:col-span-3 space-y-6">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 capitalize">{selected.material}</h2>
+                <p className="text-gray-600">{selected.material_id}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-gray-500">Overall Score</p>
+                <p className="text-3xl font-bold text-green-600">{Math.round(selected.eco_score)}/100</p>
+              </div>
             </div>
 
-            {/* Right Side - Scores */}
-            <div className="grid grid-cols-2 gap-8 place-items-center">
-              <ScoreRing score={selectedMaterial.score} label="Overall Eco Score" color="green" />
-              <ScoreRing score={selectedMaterial.recyclability} label="Recyclability" color="green" />
-              <ScoreRing score={(1 - selectedMaterial.co2) * 100} label="Low Carbon" color="amber" />
-              <ScoreRing score={selectedMaterial.biodegradability} label="Biodegradability" color="green" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+              <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                <div className="flex items-center gap-2 mb-1">
+                  <Check className="w-4 h-4 text-green-600" />
+                  <p className="text-sm text-gray-700">Confidence</p>
+                </div>
+                <p className="text-2xl font-bold text-green-700">{Math.round((selected.confidence || 0) * 100)}%</p>
+              </div>
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingUp className="w-4 h-4 text-blue-600" />
+                  <p className="text-sm text-gray-700">Vs Baseline</p>
+                </div>
+                <p className="text-2xl font-bold text-blue-700">Top Ranked</p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-sky-50 border border-sky-200 rounded-lg mb-6">
+              <div className="flex items-start gap-2">
+                <Info className="w-4 h-4 text-sky-700 mt-0.5" />
+                <p className="text-sm text-sky-900">{selected.explanation?.tradeoff_summary || 'No explanation available.'}</p>
+              </div>
+            </div>
+
+            <h3 className="font-bold text-gray-900 mb-3">Score Breakdown</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+              {[
+                ['Cost', selected.explanation?.objective_breakdown?.cost_efficiency || 0],
+                ['Carbon', selected.explanation?.objective_breakdown?.co2_impact || 0],
+                ['Durability', selected.explanation?.objective_breakdown?.durability || 0],
+                ['Recyclability', selected.explanation?.objective_breakdown?.recyclability || 0],
+                ['Supplier', selected.explanation?.objective_breakdown?.supplier_reliability || 0],
+                ['Compliance', selected.explanation?.objective_breakdown?.regulatory_compliance || 0],
+              ].map(([name, score]) => (
+                <div key={name} className="p-3 border border-gray-200 rounded-lg">
+                  <p className="text-xs text-gray-600">{name}</p>
+                  <p className="text-xl font-bold text-gray-900">{Math.round(score)}</p>
+                </div>
+              ))}
+            </div>
+
+            <h3 className="font-bold text-gray-900 mb-3">Material Specifications</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div>
+                <p className="text-xs text-gray-600">Cost/Unit</p>
+                <p className="text-lg font-bold text-gray-900">${selected.cost_per_unit}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-600">Carbon/Unit</p>
+                <p className="text-lg font-bold text-gray-900">{selected.co2_impact} kg</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-600">Recyclability</p>
+                <p className="text-lg font-bold text-gray-900">{selected.recyclability}%</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-600">Cost Efficiency</p>
+                <p className="text-lg font-bold text-gray-900">{selected.cost_efficiency}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-600">Strength</p>
+                <p className="text-lg font-bold text-gray-900">{selected.strength}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-600">Suitability</p>
+                <p className="text-lg font-bold text-gray-900">{Math.round((selected.suitability || 0) * 100)}%</p>
+              </div>
             </div>
           </div>
 
-          <div className="mt-8 pt-8 border-t border-slate-200">
-            <button className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white py-3 rounded-lg font-bold hover:shadow-lg transition-shadow">
-              Use {selectedMaterial.name} for This Product
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h3 className="font-bold text-gray-900 mb-4">Comparison with Alternatives</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={comparisonData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <XAxis dataKey="metric" stroke="#6b7280" />
+                <YAxis stroke="#6b7280" />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="rec1" fill="#10b981" name={(top3[0]?.material || 'Top 1').substring(0, 20)} />
+                <Bar dataKey="rec2" fill="#06b6d4" name={(top3[1]?.material || 'Top 2').substring(0, 20)} />
+                <Bar dataKey="rec3" fill="#f59e0b" name={(top3[2]?.material || 'Top 3').substring(0, 20)} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="flex gap-4">
+            <button className="flex-1 bg-green-600 text-white font-medium py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2">
+              <Check className="w-5 h-5" />
+              Accept Recommendation
+            </button>
+            <button className="flex-1 border border-gray-300 text-gray-700 font-medium py-3 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+              <AlertCircle className="w-5 h-5" />
+              Request Samples
             </button>
           </div>
-        </Card>
-      )}
+        </div>
+      </div>
     </div>
   )
 }
